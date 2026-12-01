@@ -19,28 +19,39 @@ zlib-compressed inside it, as the rules allow) uses:
   bit-parallel; only pieces that can jump run the jump-sequence search.
 - Iterative-deepening principal-variation search to a fixed weighted node
   budget (never clock-based, so replays are deterministic), with
-  aspiration windows, a transposition table, killer and history move
+  aspiration windows, a transposition table keyed on the board, side to
+  move and the no-capture draw counter once it nears the 40-ply draw
+  threshold, ply-normalized mate scores, killer and history move
   ordering, late-move reductions and null-move pruning.
 - Quiescence by capture extension: a leaf is never a position with a
   capture still to make.
 - Tapered evaluation: material (man 100, king about 240) with separate
-  middlegame and endgame piece-square tables blended by piece count,
-  mobility, a runaway-man bonus, endgame material scaling, a tempo term,
-  and a progress term that pushes the winning side to force captures
-  before the 40-ply no-capture draw and steers the losing side toward it.
+  middlegame and endgame piece-square tables blended by piece count via
+  per-piece-count numerator tables (32 table lookups per evaluation
+  instead of 64, with identical results), mobility, a runaway-man bonus,
+  endgame material scaling, a tempo term, and a progress term that pushes
+  the winning side to force captures before the 40-ply no-capture draw
+  and steers the losing side toward it.
 - The node budget grows as pieces come off, so endgames are searched
-  much deeper.
+  much deeper. Positions are resigned only when the search score is
+  hopeless, so drawable endgames are played out.
 
 ## Local verification
 
-Against the kit's practice instances (env server run locally):
+Against the kit's practice instances (env server run locally), with the
+kit scorer's Elo:
 
-- practice/trial-0: Elo 963, 8 wins / 9 draws / 7 losses over 24 games;
-  thinking time 289 s of the 360 s clock, worst move 1.5 s.
-- practice/trial-5: Elo 923, 8 wins / 10 draws / 6 losses over 24 games;
-  thinking time 270 s of the 360 s clock, worst move 2.6 s.
+- practice/trial-0: Elo 905, 5 wins / 12 draws / 7 losses over 24 games;
+  thinking time 221 s of the 360 s clock, worst move 1.7 s.
+- practice/trial-5: Elo 869, 5 wins / 12 draws / 7 losses over 24 games;
+  thinking time 174 s of the 360 s clock, worst move 1.5 s.
+- practice/trial-1: Elo 834, 5 wins / 11 draws / 8 losses over 24 games;
+  thinking time 247 s of the 360 s clock, worst move 1.7 s.
+- The previous version scored Elo 763 / 889 / 843 on the same three
+  practice instances in the same session, and 780 on the server.
 - Move generation matches the env's `legal_moves` on every checked
-  position (106 positions, 0 mismatches), including multi-jumps and
-  crowning.
+  position, including multi-jumps and crowning.
+- Evaluation is byte-identical to the previous version's evaluation on
+  sampled positions; only the table layout changed.
 - Deterministic: identical moves across separate processes for the same
   trial seed.
